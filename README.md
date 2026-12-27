@@ -1,12 +1,14 @@
 # Skyswell
 [MIT license](LICENSE)
 
-Surf a sea of clouds for 20 seconds. Hold Space, a mouse button or a touch on the game to dive downhill. Release near the bottom to launch. Hold again after the score appears to race your previous run.
+[Play the first race on staging](https://skyswell-staging.kyisaiah47.workers.dev/)
 
-## Play offline
-With Node.js and npm installed, run `npm ci --ignore-scripts`, then `node test.js` and `node bundle.js`. Open the generated Skyswell.html in a WebGL 2 browser. The file includes the art and Three.js. No server is needed for play.
+Beat Maya to 1,000 metres. Hold Space or press the game to dive. Release over gold to fly. Wait for the descent before pressing again. Catch the downhill face for a boost. Press again after the result for a rematch.
 
-## Prototype scope
-The board follows a sampled wave with fixed time steps. Only the previous ride is saved in memory. A local best persists where the browser allows storage. This silent control test does not include a full crowd, AI rival or second-screen scores.
+## Local checks and offline play
+Run `npm ci --ignore-scripts`, `node test.js` and `node bundle.js`. Open Skyswell.html in a WebGL 2 browser. The file includes the art and Three.js. No server is needed for play.
 
-The rider, scarf and board are modeled in code using Three.js (MIT). The sky is a static background generated with OpenAI ImageGen from our concept.
+## Preview scope
+Both riders use the same fixed-step simulation. Maya follows scripted timings. Position on screen is compressed to keep her in view. The progress bars show actual distance. The course is fixed so a rematch is fair. This silent test excludes the event leaderboard, learning rival and crowd.
+
+Three.js (MIT) renders poses from original geometry. Canvas composites them with a static sky asset generated from our concept using OpenAI ImageGen, rolling terrain and moving cloud layers.

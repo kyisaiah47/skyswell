@@ -1,22 +1,36 @@
+import {start,advance,step,finish,maya,cue} from './surf.js'
 import assert from 'node:assert/strict'
-import {advance,start,wave,slope,step,duration} from './surf.js'
-function play(input){
- const p=start()
- while(p.tick<duration/step){
-  advance(p,input(p))
-  assert.ok(p.y<=wave(p.x)&&p.y>220)
-  assert.ok(p.v>0&&Number.isFinite(p.x))
+export function run(input){
+ const p=start();let low=1000
+ while(p.tick<30/step&&p.x<finish){
+  advance(p,input(p));low=Math.min(low,p.y)
+  assert.ok(Number.isFinite(p.y)&&p.y>170&&p.y<800)
  }
- const end={...p}
- advance(p,true)
- assert.deepEqual(p,end)
+ assert.ok(low>170)
  return p
 }
-const coast=play(()=>false),hold=play(()=>true)
-const timing=p=>slope(p.x)>0&&(!p.air||p.vy>0)
-const surf=play(timing)
-assert.ok(surf.x>hold.x*1.2&&surf.x>coast.x*1.2)
-assert.ok(surf.flights>0&&hold.flights===0&&coast.flights===0)
-assert.deepEqual(surf,play(timing))
-for(let i=1;i<=100;i++)play(p=>(p.tick%(7*i))<4*i)
-console.log('Metres coasting, holding, timing',...[coast,hold,surf].map(p=>Math.round(p.x/10)))
+const idle=run(p=>p.tick<8),hold=run(()=>true),bot=run(maya)
+function follow(delay){
+ let key=false,next=0
+ return p=>{
+  const prompt=cue(p)
+  if(p.tick>=next){
+   key=prompt.startsWith('Hold')||prompt.startsWith('Keep')
+   next=p.tick+delay
+  }
+  return key
+ }
+}
+
+assert.equal(run(()=>false).x,0)
+assert.ok(idle.x<150&&idle.flights===0)
+assert.ok(hold.tick>bot.tick&&hold.flights===0)
+assert.equal(bot.x,finish)
+assert.deepEqual(bot,run(maya))
+console.log('Tap and idle metres',Math.floor(idle.x/10),'Maya seconds',bot.tick*step)
+for(const delay of [1,12,24,36,48]){
+ const beginner=run(follow(delay))
+ assert.ok(beginner.tick<bot.tick&&beginner.clean>0&&beginner.x===finish)
+ console.log('Cue interval ms',Math.round(delay*step*1000),'finish seconds',(beginner.tick*step).toFixed(2),'clean',beginner.clean)
+}
+for(let i=1;i<=200;i++)run(p=>p.tick%(11*i)<i*6)
