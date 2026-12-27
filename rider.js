@@ -5,7 +5,7 @@ export function renderRider(){
  const scene=new T.Scene(), camera=new T.OrthographicCamera(0,1100,0,-600,1,2000)
  camera.position.z=1000
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
- renderer.setSize(2200,1200)
+ renderer.setSize(1100,600)
  scene.add(new T.HemisphereLight(0xfffaff,0xfad7ff,2.25))
  function sun(x,y,z,c,i){
   let l=new T.DirectionalLight(c,i)
@@ -101,6 +101,37 @@ export function renderRider(){
  oval(teal,791,264,17,36,18,22,.3)
  loft(gold,[[757,247,9,1],[774,246,20,14],[805,249,39,16],[835,253,14,9],[851,261,1,.5]])
  loft(gold,[[825,254,34,1],[779,256,55,10],[672,234,52,16],[551,243,37,21],[422,188,24,32],[300,194,12,27],[202,177,23,41],[126,164,29,20],[33,188,24,.1]].map(([x,y,z,w])=>[x,y,z,w,2]),t=>1.25*Math.sin(t*11.75+.35))
- renderer.render(scene,camera)
- return renderer.domElement
+ // Bake a small pose cycle locally. The board and shoes stay fixed.
+ const poses=[]
+ const parts=scene.children.filter(m=>m.isMesh)
+ for(const m of parts){
+  m.updateMatrix()
+  m.geometry.applyMatrix4(m.matrix)
+  m.position.set(0,0,0);m.scale.setScalar(1);m.rotation.set(0,0,0)
+  m.userData.rest=m.geometry.attributes.position.array.slice()
+ }
+ for(let i=0;i<12;i++){
+  const phase=i%4*Math.PI/2,bend=[0,1,-.6][Math.floor(i/4)]
+  for(const m of parts){
+   const a=m.geometry.attributes.position,rest=m.userData.rest
+   for(let n=0;n<a.count;n++){
+    const x=rest[n*3],y=-rest[n*3+1],z=rest[n*3+2]
+    const upper=Math.max(0,Math.min(1,(345-y)/80))
+    const silk=m.material.color.getHex()===gold?Math.max(0,(770-x)/740):0
+    // Keep wrists aligned with the sleeves.
+
+    a.setXYZ(n,x+upper*bend*22,-y-upper*bend*34+silk*32*Math.sin(phase+x*.012),z+silk*22*Math.cos(phase+x*.01))
+   }
+   a.needsUpdate=true
+   m.geometry.computeVertexNormals()
+  }
+  renderer.render(scene,camera)
+  const frame=document.createElement('canvas')
+  frame.width=1100;frame.height=600
+  frame.getContext('2d').drawImage(renderer.domElement,0,0)
+  poses.push(frame)
+ }
+ for(const m of parts){m.geometry.dispose();m.material.dispose()}
+ renderer.dispose()
+ return poses
 }
